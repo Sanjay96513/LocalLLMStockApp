@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local LLM Stock Advisor</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; padding: 2em; max-width: 800px; margin: auto; background-color: #f7f7f7; color: #333; }
+        h1 { color: #1a1a1a; }
+        .container { background-color: #fff; padding: 2em; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        form { display: flex; gap: 1em; margin-bottom: 2em; }
+        input[type="text"], select { flex-grow: 1; padding: 0.8em; border: 1px solid #ccc; border-radius: 4px; font-size: 1em; }
+        button { padding: 0.8em 1.5em; border: none; background-color: #007bff; color: white; border-radius: 4px; cursor: pointer; font-size: 1em; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 1.5em; padding: 1.5em; border: 1px solid #e0e0e0; border-radius: 4px; background-color: #fafafa; white-space: pre-wrap; font-family: "Menlo", "Consolas", monospace; }
+        .loader { display: none; margin: 1em auto; border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Local LLM Stock Advisor</h1>
+        <p><em>Enter a stock ticker (e.g., AAPL, GOOG, RELIANCE.NS) to get a quantitative analysis.</em></p>
+        <form id="stock-form">
+            <input list="tickers" id="symbol" name="symbol" placeholder="Enter Ticker (e.g., AAPL, TCS.NS)" required>
+            <datalist id="tickers">
+                <option>AAPL</option>
+                <option>GOOGL</option>
+                <option>MSFT</option>
+                <option>TSLA</option>
+                <option>TCS.NS</option>
+                <option>RELIANCE.NS</option>
+                <option>HDFCBANK.NS</option>
+                <option>INFY.NS</option>
+                <option>^NSEI</option>
+                <option>^BSESN</option>
+            </datalist>
+            <button type="submit">Analyze</button>
+        </form>
+        <div class="loader" id="loader"></div>
+        <div id="result-container" style="display: none;">
+            <h3 id="result-symbol"></h3>
+            <pre id="result"></pre>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('stock-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const symbol = document.getElementById('symbol').value.toUpperCase();
+            const resultContainer = document.getElementById('result-container');
+            const resultDiv = document.getElementById('result');
+            const resultSymbol = document.getElementById('result-symbol');
+            const loader = document.getElementById('loader');
+
+            resultContainer.style.display = 'none';
+            loader.style.display = 'block';
+            resultDiv.textContent = '';
+
+            try {
+                const response = await fetch('/stock-advisor', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ symbol: symbol }),
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'An unknown error occurred.');
+                }
+
+                const data = await response.json();
+                resultSymbol.textContent = `Analysis for ${data.symbol}`;
+                resultDiv.textContent = data.analysis;
+                resultContainer.style.display = 'block';
+
+            } catch (error) {
+                resultSymbol.textContent = 'Error';
+                resultDiv.textContent = `Failed to get analysis: ${error.message}`;
+                resultContainer.style.display = 'block';
+            } finally {
+                loader.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

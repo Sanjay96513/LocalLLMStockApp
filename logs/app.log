@@ -1,0 +1,2 @@
+2025-10-18 07:15:56.202 | INFO     | main:stock_advisor:104 - Received stock analysis request for: AAPL
+2025-10-18 07:15:56.814 | ERROR    | main:stock_advisor:179 - Ollama generation failed: Failed to connect to Ollama. Please check that Ollama is downloaded, running and accessible. https://ollama.com/download

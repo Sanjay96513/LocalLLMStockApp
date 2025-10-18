@@ -1,0 +1,167 @@
+# 📊 Local LLM Stock Advisor
+
+A secure, offline, structured quantitative analysis engine powered by local LLMs. This application fetches real-time market data from Yahoo Finance, injects it into a sophisticated prompt, and uses a local Large Language Model (LLM) via Ollama to generate in-depth stock analysis. All interactions are logged to MongoDB for full auditability and reproducibility.
+
+---
+
+## ✨ Features
+
+-   **Real-Time Market Data**: Integrates with Yahoo Finance to fetch current prices, volume, and technical indicators (RSI, MACD).
+-   **Local & Secure**: All analysis is performed offline using local LLMs, ensuring data privacy and security. No cloud dependencies.
+-   **Global & Indian Market Support**: Analyze any stock ticker from global exchanges (e.g., `AAPL`, `GOOGL`) or Indian exchanges (e.g., `RELIANCE.NS`, `TCS.BO`).
+-   **Smart Prompt Engineering**: Dynamically injects live market data into a structured prompt template designed for quantitative analysis.
+-   **Full Audit Trail**: Every prompt, the market data used, and the corresponding LLM response are logged to a MongoDB database.
+-   **Simple Web Interface**: Easy-to-use frontend to input a ticker and view the analysis.
+-   **Risk-Aware Outputs**: Prompts are designed to encourage the LLM to consider risk factors and provide balanced recommendations.
+
+---
+
+## 🛠️ Tech Stack
+
+-   **Backend**: FastAPI
+-   **LLM Integration**: Ollama
+-   **Database**: MongoDB (via `motor`)
+-   **Data Source**: Yahoo Finance (via `yfinance` & `pandas-ta`)
+-   **Frontend**: Jinja2 Templates, HTML, CSS, JavaScript
+-   **Logging**: Loguru
+-   **Package Management**: uv / pip
+
+---
+
+## ⚙️ System Architecture
+
+```mermaid
+graph LR
+    A[User] -->|HTTP Request| B(FastAPI Backend)
+    B -->|Fetch Data| C[Yahoo Finance API]
+    C -->|Price, Volume, Indicators| B
+    B -->|Build Smart Prompt| D(Prompt Engine)
+    D -->|Generate Request| E[Ollama Local LLM]
+    E -->|Structured Analysis| B
+    B -->|Log Interaction| F[MongoDB]
+    B -->|Render HTML| G[Jinja2 Frontend]
+    G -->|Display Analysis| A
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+-   Python 3.10+
+-   [Ollama](https://ollama.com/download) installed and running.
+-   A running MongoDB instance.
+
+### 1. Clone the Repository
+
+```bash
+git clone <repository-url>
+cd <repository-directory>
+```
+
+### 2. Set Up Dependencies
+
+The `setup.sh` script will install all required Python packages.
+
+```bash
+chmod +x setup.sh
+./setup.sh
+```
+
+### 3. Start Services
+
+You need to run two services in separate terminals: MongoDB and the FastAPI application.
+
+**A. Start MongoDB**
+
+This application requires a running MongoDB instance. The default connection URL is `mongodb://localhost:27017`.
+
+```bash
+# This command assumes you have a 'data/db' directory for storage.
+mongod --dbpath ./data/db
+```
+
+**B. Start the FastAPI Application**
+
+```bash
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+```
+*Alternatively, you can use `python -m uvicorn ...`*
+
+### 4. Access the Application
+
+Open your web browser and navigate to `http://localhost:8000`.
+
+Enter a stock ticker (e.g., `AAPL`, `RELIANCE.NS`) and click "Analyze" to receive the LLM-powered analysis.
+
+---
+
+## 🗃️ MongoDB Schema
+
+All analysis requests and responses are logged in the `stock_advisor_db` database under the `stock_advisor_logs` collection.
+
+**Collection: `stock_advisor_logs`**
+
+```json
+{
+  "_id": ObjectId("..."),
+  "symbol": "RELIANCE.NS",
+  "timeframe": "daily",
+  "model": "qwen2.5-coder:7b",
+  "market_data": {
+    "price": 2987.45,
+    "change_pct": 1.23,
+    "volume": 4500000,
+    "avg_volume": 3800000,
+    "rsi": 58.2,
+    "macd_hist": 2.1,
+    "fifty_two_week_high": 3100.0,
+    "fifty_two_week_low": 2400.5,
+    "market_cap": "20.1T",
+    "sector": "Energy",
+    "last_updated": "2025-10-18"
+  },
+  "prompt": "You are a senior quantitative strategist...\n- Current Price: $2987.45\n...",
+  "analysis": "### Detailed Analysis\n- **Trend**: Uptrend resuming after...",
+  "timestamp": "2025-10-18T15:30:00Z",
+  "source": "yahoo_finance"
+}
+```
+
+---
+
+## 📜 API Reference
+
+### `POST /stock-advisor`
+
+Analyzes a stock using a local LLM with real-time market data context.
+
+**Request Body:**
+
+```json
+{
+  "symbol": "string",
+  "model": "string (optional, default: qwen2.5-coder:7b)",
+  "timeframe": "string (optional, default: daily)"
+}
+```
+
+**Success Response (200 OK):**
+
+```json
+{
+  "symbol": "string",
+  "analysis": "string (LLM-generated analysis)"
+}
+```
+
+**Error Responses:**
+-   **404 Not Found**: If the stock ticker is invalid or no data can be fetched.
+-   **500 Internal Server Error**: If the LLM generation fails (e.g., Ollama is not running).
+
+---
+
+## ⚖️ Disclaimer
+
+This system is a tool for quantitative research and analysis. It is not intended to provide financial advice. All analyses are generated by an LLM and should be independently verified. Always consult with a licensed financial advisor before making investment decisions.
